@@ -30,7 +30,7 @@ func TestGoString(t *testing.T) {
 			t.Errorf("GoString() = %q, want %q", goStr, want)
 		}
 
-		assertCompilesWithFeatureImport(t, goStr)
+		assertGoStringCompiles(t, goStr)
 	})
 
 	t.Run("Key GoString with int type", func(t *testing.T) {
@@ -44,7 +44,7 @@ func TestGoString(t *testing.T) {
 			t.Errorf("GoString() = %q, want %q", goStr, want)
 		}
 
-		assertCompilesWithFeatureImport(t, goStr)
+		assertGoStringCompiles(t, goStr)
 	})
 
 	t.Run("BoolKey GoString returns valid Go expression", func(t *testing.T) {
@@ -58,13 +58,13 @@ func TestGoString(t *testing.T) {
 			t.Errorf("GoString() = %q, want %q", goStr, want)
 		}
 
-		assertCompilesWithFeatureImport(t, goStr)
+		assertGoStringCompiles(t, goStr)
 	})
 }
 
-// assertCompilesWithFeatureImport verifies that the given expression compiles
-// as valid Go code with the feature package imported.
-func assertCompilesWithFeatureImport(t *testing.T, expr string) {
+// assertGoStringCompiles verifies that the given expression compiles as valid
+// Go code with the feature package imported.
+func assertGoStringCompiles(t *testing.T, expr string) {
 	t.Helper()
 
 	// Wrap the expression in a minimal Go source file
@@ -86,7 +86,7 @@ var _ = ` + expr + `
 
 	// Type-check the parsed file
 	conf := types.Config{
-		Importer:                 newFeatureImporter(t, fset),
+		Importer:                 newGoStringImporter(t, fset),
 		GoVersion:                "",
 		Context:                  nil,
 		IgnoreFuncBodies:         false,
@@ -102,8 +102,9 @@ var _ = ` + expr + `
 	}
 }
 
-// featureImporter implements types.Importer with support for the feature package.
-type featureImporter struct {
+// goStringImporter implements types.Importer with support for the feature
+// package.
+type goStringImporter struct {
 	t           *testing.T
 	fset        *token.FileSet
 	defaultImpl types.Importer
@@ -111,19 +112,19 @@ type featureImporter struct {
 	projectRoot string
 }
 
-func newFeatureImporter(t *testing.T, fset *token.FileSet) *featureImporter {
+func newGoStringImporter(t *testing.T, fset *token.FileSet) *goStringImporter {
 	t.Helper()
 
-	return &featureImporter{
+	return &goStringImporter{
 		t:           t,
 		fset:        fset,
 		defaultImpl: importer.Default(),
 		featurePkg:  nil,
-		projectRoot: findProjectRoot(t),
+		projectRoot: goStringProjectRoot(t),
 	}
 }
 
-func (fi *featureImporter) Import(path string) (*types.Package, error) {
+func (fi *goStringImporter) Import(path string) (*types.Package, error) {
 	if path == "github.com/mpyw/feature" {
 		if fi.featurePkg != nil {
 			return fi.featurePkg, nil
@@ -148,7 +149,7 @@ func (fi *featureImporter) Import(path string) (*types.Package, error) {
 	return pkg, nil
 }
 
-func (fi *featureImporter) loadFeaturePackage() (*types.Package, error) {
+func (fi *goStringImporter) loadFeaturePackage() (*types.Package, error) {
 	entries, err := os.ReadDir(fi.projectRoot)
 	if err != nil {
 		return nil, fmt.Errorf("reading project root: %w", err)
@@ -200,7 +201,7 @@ func (fi *featureImporter) loadFeaturePackage() (*types.Package, error) {
 	return pkg, nil
 }
 
-func (fi *featureImporter) parseFile(name string) (*ast.File, error) {
+func (fi *goStringImporter) parseFile(name string) (*ast.File, error) {
 	path := filepath.Join(fi.projectRoot, name)
 
 	src, err := os.ReadFile(path) //#nosec G304 -- path is constructed from project root
@@ -238,8 +239,8 @@ func ExampleBoolKey_GoString() {
 	// feature.NewBool(feature.WithName("debug-mode"))
 }
 
-// findProjectRoot returns the absolute path to the project root directory.
-func findProjectRoot(t *testing.T) string {
+// goStringProjectRoot returns the absolute path to the project root directory.
+func goStringProjectRoot(t *testing.T) string {
 	t.Helper()
 
 	dir, err := os.Getwd()

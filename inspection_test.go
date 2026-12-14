@@ -8,8 +8,8 @@ import (
 	"github.com/mpyw/feature"
 )
 
-// checkContains is a helper to check if got contains want.
-func checkContains(t *testing.T, got, want string) {
+// checkInspectionContains is a helper to check if got contains want.
+func checkInspectionContains(t *testing.T, got, want string) {
 	t.Helper()
 
 	if !strings.Contains(got, want) {
@@ -70,9 +70,9 @@ func TestInspectionString(t *testing.T) {
 		inspection := key.Inspect(ctx)
 		str := inspection.String()
 		// Should contain "anonymous(" (call site info) and "@0x" (address) and ": value"
-		checkContains(t, str, "anonymous(")
-		checkContains(t, str, "@0x")
-		checkContains(t, str, ": value")
+		checkInspectionContains(t, str, "anonymous(")
+		checkInspectionContains(t, str, "@0x")
+		checkInspectionContains(t, str, ": value")
 	})
 
 	t.Run("complex value types are formatted", func(t *testing.T) {
@@ -90,10 +90,10 @@ func TestInspectionString(t *testing.T) {
 		inspection := key.Inspect(ctx)
 		str := inspection.String()
 		// Should contain the key name and struct representation
-		checkContains(t, str, "config:")
+		checkInspectionContains(t, str, "config:")
 		// Check that it contains the struct values
-		checkContains(t, str, "3")
-		checkContains(t, str, "30s")
+		checkInspectionContains(t, str, "3")
+		checkInspectionContains(t, str, "30s")
 	})
 }
 
